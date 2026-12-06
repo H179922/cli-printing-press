@@ -387,10 +387,12 @@ func newHTTPClient(timeout time.Duration, jar http.CookieJar, trust tlsSettings)
 	if tr.MaxIdleConns < maxIdleConnsPerHost {
 		tr.MaxIdleConns = maxIdleConnsPerHost
 	}
+	if tr.TLSClientConfig == nil {
+		tr.TLSClientConfig = &tls.Config{}
+	}
+	// TLS 1.3 minimum with hybrid post-quantum key exchange first.
+	cliutil.HardenTLSConfig(tr.TLSClientConfig)
 	if resolved.insecure {
-		if tr.TLSClientConfig == nil {
-			tr.TLSClientConfig = &tls.Config{}
-		}
 		tr.TLSClientConfig.InsecureSkipVerify = true
 	} else {
 		applyTrust(tr, resolved.pool, resolved.serverName)
@@ -416,7 +418,7 @@ func StreamingHTTPClient(base *http.Client, headerTimeout time.Duration) *http.C
 		}
 	}
 	if base == nil {
-		tr := http.DefaultTransport.(*http.Transport).Clone()
+		tr := cliutil.NewSecureTransport()
 		tr.ResponseHeaderTimeout = headerTimeout
 		return &http.Client{Transport: tr}
 	}
@@ -1000,7 +1002,7 @@ func guardHTTPClient(c *http.Client, baseURL string) {
 	case *http.Transport:
 		installDialGuard(tr, allow)
 	case nil:
-		cloned := http.DefaultTransport.(*http.Transport).Clone()
+		cloned := cliutil.NewSecureTransport()
 		c.Transport = cloned
 		installDialGuard(cloned, allow)
 	}

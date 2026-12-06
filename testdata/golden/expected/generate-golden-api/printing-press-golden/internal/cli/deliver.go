@@ -32,7 +32,7 @@ type DeliverSink struct {
 //
 //	stdout          -> default, no redirection
 //	file:<path>     -> write output atomically to a private file at <path>
-//	webhook:<url>   -> POST output body to <url> (redirects are not followed)
+//	webhook:<url>   -> POST output body to an https <url> (http only for loopback; redirects are not followed)
 //	spacefast:<name> -> publish output as a live web page on Spacefast
 //
 // Returns an error for unknown schemes with a message naming the
@@ -54,8 +54,8 @@ func ParseDeliverSink(spec string) (DeliverSink, error) {
 			return DeliverSink{}, fmt.Errorf("--deliver file:<path> requires a path")
 		}
 	case "webhook":
-		if !strings.HasPrefix(target, "http://") && !strings.HasPrefix(target, "https://") {
-			return DeliverSink{}, fmt.Errorf("--deliver webhook:<url> requires an http:// or https:// URL, got %q", target)
+		if err := cliutil.CheckSecureURL(target); err != nil {
+			return DeliverSink{}, fmt.Errorf("--deliver webhook:<url>: %w", err)
 		}
 	case "spacefast":
 		if _, err := parseSpacefastTarget(target); err != nil {
@@ -216,7 +216,9 @@ func deliverWebhook(webhookURL string, body []byte, compact bool) error {
 		password, _ := user.Password()
 		req.SetBasicAuth(user.Username(), password)
 	}
-	resp, err := http.DefaultTransport.RoundTrip(req)
+	tr := cliutil.NewSecureTransport()
+	defer tr.CloseIdleConnections()
+	resp, err := tr.RoundTrip(req)
 	if err != nil {
 		return fmt.Errorf("posting to webhook: %w", err)
 	}

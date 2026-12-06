@@ -67,11 +67,11 @@ const (
 //     response is reported via status/code with err == nil.
 func ProbeReachable(ctx context.Context, client *http.Client, url string) (status string, code int, err error) {
 	if client == nil {
-		// Build a copy of DefaultClient with a bounded timeout — the
+		// Build a hardened-TLS client with a bounded timeout — the
 		// global DefaultClient has none, so a nil-client probe against
 		// a slow host would hang. Callers passing their own client are
 		// expected to set Timeout themselves.
-		client = &http.Client{Timeout: defaultProbeTimeout}
+		client = NewSecureHTTPClient(defaultProbeTimeout)
 	}
 	req, reqErr := http.NewRequestWithContext(ctx, "GET", url, nil)
 	if reqErr != nil {

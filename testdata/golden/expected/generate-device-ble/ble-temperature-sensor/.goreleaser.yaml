@@ -43,6 +43,22 @@ archives:
         formats: [zip]
 checksum:
   name_template: checksums.txt
+# Keyless Sigstore signature over checksums.txt, written as a cosign bundle
+# (checksums.txt.sigstore.json). Releasing needs cosign on PATH and an OIDC
+# identity (GitHub Actions: permissions id-token: write). Verify with
+# `cosign verify-blob --bundle checksums.txt.sigstore.json checksums.txt
+#   --certificate-identity-regexp ... --certificate-oidc-issuer ...`.
+# Sigstore certificates are ECDSA P-256 today, which is not post-quantum.
+# Revisit when Sigstore issues ML-DSA certificates.
+signs:
+  - cmd: cosign
+    artifacts: checksum
+    signature: "${artifact}.sigstore.json"
+    args:
+      - sign-blob
+      - "--bundle=${signature}"
+      - "${artifact}"
+      - "--yes"
 brews:
   - name: ble-temperature-sensor-pp-cli
     repository:

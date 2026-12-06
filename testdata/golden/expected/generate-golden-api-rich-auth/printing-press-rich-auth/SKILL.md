@@ -355,7 +355,7 @@ Every command accepts `--deliver <sink>`. The output goes to the named sink in a
 |------|--------|
 | `stdout` | Default; write to stdout only |
 | `file:<path>` | Atomically write output to `<path>` as a private 0600 file (exclusive randomly named temp in the destination directory, then rename; a planted symlink is not followed). Binary-response commands write decoded payload bytes (not the base64 JSON envelope) and print a small JSON receipt on stdout; `--json`/`--csv` do not refuse when this sink is set. |
-| `webhook:<url>` | POST the output body to the URL (`application/json`). Redirects are not followed; a 3xx response fails the delivery and the body is not sent to the `Location`. |
+| `webhook:<url>` | POST the output body to the URL (`application/json`). The URL must use https; plain http is accepted only for localhost and loopback addresses. Redirects are not followed; a 3xx response fails the delivery and the body is not sent to the `Location`. |
 
 Unknown schemes are refused with a structured error naming the supported set. Webhook failures, including redirects, return non-zero and log the URL and HTTP status on stderr.
 
